@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>勇者帳本 1.0</title>
+<title>勇者帳本 1.2</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <style>
@@ -29,7 +29,7 @@ dialog::backdrop{background:#0009}
     <b id="mlabel"></b>
     <button class="btn alt" data-a="month" data-v="1" aria-label="下個月">▶</button>
   </header>
-  <main id="app">載入中…</main>
+  <main id="app">…</main>
 </div>
 <nav id="nav" class="fixed bottom-0 inset-x-0 flex max-w-md mx-auto text-white" style="background:#23264a;padding-bottom:env(safe-area-inset-bottom)"></nav>
 <dialog id="dlg"></dialog>
@@ -37,7 +37,27 @@ dialog::backdrop{background:#0009}
 
 <script>
 const CATS=['餐飲','交通','購物','娛樂','其他'], ICON=['🍜','🚗','🛍️','🎮','📦'];
-const TABS=[['home','🏰','勇者主頁'],['add','✍️','記帳'],['boss','👹','月度Boss'],['log','📊','紀錄與圖表'],['set','⚙️','設定']];
+const TABS=[['home','🏰',['勇者主頁','Home']],['add','✍️',['記帳','Add']],['boss','👹',['月度Boss','Bosses']],['log','📊',['紀錄與圖表','Records']],['set','⚙️',['設定','Settings']]];
+const MS={'Home':'Utama','Add':'Rekod','Bosses':'Bos','Records':'Laporan','Settings':'Tetapan',
+'Food':'Makanan','Transport':'Pengangkutan','Shopping':'Beli-belah','Fun':'Hiburan','Other':'Lain-lain','Commitment':'Komitmen',
+'Money Legend':'Lagenda Kewangan','Dragon Treasurer':'Bendahari Naga','Budget Archmage':'Mahaguru Bajet','Saving Knight':'Pendekar Jimat','Rookie Hero':'Wira Pelatih',
+'Cancel':'Batal','OK':'OK','Set your monthly budget in Settings.':'Tetapkan bajet bulanan di Tetapan.','⚠️ Commitments use up the whole budget!':'⚠️ Komitmen sudah habiskan seluruh bajet!',
+'⚠️ HP is 0! Over budget by ':'⚠️ HP kosong! Terlebih bajet ','⚠️ HP is 0! Nothing left this month.':'⚠️ HP kosong! Tiada baki bulan ini.','Budget HP':'HP Bajet','Left to spend':'Baki boleh belanja',
+'Monthly budget':'Bajet bulanan','Commitments':'Jumlah komitmen','Daily spending':'Belanja harian','💾 No backup for 14+ days. Back up now':'💾 Lebih 14 hari tiada sandaran. Sandarkan sekarang',
+'Edit expense':'Ubah perbelanjaan','New expense (+10 EXP)':'Perbelanjaan baharu (+10 EXP)','Amount (RM)':'Jumlah (RM)','Category':'Kategori','Date':'Tarikh','Note':'Catatan','📷 Camera':'📷 Kamera','🖼️ Gallery':'🖼️ Galeri','Save expense':'Simpan','Cancel edit':'Batal ubah','receipt':'resit','Remove photo':'Buang gambar',
+'Overdue':'Tertunggak','Due today':'Perlu dibayar hari ini','Undo':'Buat asal','⚔️ Defeat (paid)':'⚔️ Kalahkan (dibayar)','Edit':'Ubah','Remove':'Buang',
+'No bill bosses this month. Add your first one below.':'Tiada bos bil bulan ini. Tambah yang pertama di bawah.','Edit commitment':'Ubah komitmen','Summon a new boss':'Panggil bos baharu','Name':'Nama','Monthly amount (RM)':'Jumlah bulanan (RM)','Payment day (1–31)':'Hari bayaran (1–31)','Save commitment':'Simpan komitmen','Bosses revive automatically each new month.':'Bos hidup semula secara automatik setiap bulan.','Reset all bosses for this month':'Set semula semua bos bulan ini',
+'Spending by category':'Belanja mengikut kategori','Commitments show this month’s bills, dated when you paid.':'Komitmen memaparkan bil bulan ini mengikut tarikh bayaran.','Delete':'Padam','No records this month. Tap Add to start.':'Tiada rekod bulan ini. Tekan Rekod untuk mula.','No daily spending yet.':'Belum ada belanja harian.','Chart failed to load. Check your internet.':'Carta gagal dimuatkan. Semak internet anda.',
+'Tutorial':'Panduan','Save budget':'Simpan bajet','Data backup':'Sandaran data','Last export: ':'Eksport terakhir: ','en-MY':'ms-MY','never':'belum pernah','Backups include receipt photos. Keep them safe.':'Sandaran mengandungi gambar resit. Simpan dengan selamat.','Export full backup (JSON)':'Eksport sandaran penuh (JSON)','Import and restore (JSON)':'Import dan pulihkan (JSON)','en':'ms',
+'Save failed. Check your phone storage':'Gagal disimpan. Semak storan telefon','🎉 Level up! You are now Lv.':'🎉 Naik tahap! Anda kini Lv.','Backup exported. Check your downloads':'Sandaran dieksport. Semak muat turun','Not a valid Hero Ledger backup':'Fail sandaran tidak sah','Restore complete':'Pemulihan selesai','Close':'Tutup','Delete this expense? You lose 10 EXP.':'Padam perbelanjaan ini? 10 EXP akan ditolak.','Deleted':'Dipadam',': confirm amount paid (RM)':': sahkan jumlah dibayar (RM)','⚔️ Boss defeated! +50 EXP':'⚔️ Bos dikalahkan! +50 EXP','Undo this payment? You lose 50 EXP.':'Buat asal bayaran ini? 50 EXP akan ditolak.','Undone':'Dibuat asal','Removed':'Dibuang','Confirm again: payments for this month are cleared and EXP removed.':'Sahkan lagi: bayaran bulan ini dipadam dan EXP ditolak.','Bosses reset':'Bos ditetapkan semula','Cannot read this image. Use JPG or PNG':'Gambar tidak dapat dibaca. Guna JPG atau PNG','Amount must be above 0':'Jumlah mesti lebih daripada 0','Budget saved':'Bajet disimpan','Enter a name':'Masukkan nama','Updated':'Dikemas kini','Saved +10 EXP':'Disimpan +10 EXP','Commitment saved':'Komitmen disimpan',
+'Welcome, hero!':'Selamat datang, wira!','Take one minute to learn your ledger.':'Ambil seminit untuk kenali buku akaun anda.','1. Set a budget':'1. Tetapkan bajet','Enter your monthly budget in Settings.':'Masukkan bajet bulanan di Tetapan.','2. Add bosses':'2. Tambah bos','Add rent, loans and other bills under Bosses. After paying, tap Defeat for +50 EXP.':'Tambah sewa, pinjaman dan bil lain di Bos. Selepas bayar, tekan Kalahkan untuk +50 EXP.','3. Record spending':'3. Rekod belanja','Use Add for daily spending, with an optional receipt photo. +10 EXP each.':'Guna Rekod untuk belanja harian, boleh lampirkan resit. +10 EXP setiap satu.','4. Protect your HP':'4. Jaga HP anda','HP is what remains after bills and spending. Level up every 100 EXP.':'HP ialah baki selepas komitmen dan belanja. Naik tahap setiap 100 EXP.','5. Back up':'5. Buat sandaran','Data stays on this device only. Export a backup in Settings regularly.':'Data hanya disimpan pada peranti ini. Eksport sandaran di Tetapan selalu.','6. Dress your chick':'6. Hias anak ayam anda','Earn points by logging and paying bills, then shop for outfits. Your chick grows as you level up.':'Kumpul mata dengan merekod dan membayar bil, kemudian beli pakaian di kedai. Anak ayam membesar apabila tahap naik.',
+'Skip':'Langkau','Back':'Kembali','Start':'Mula','Next':'Seterusnya',
+'Shop':'Kedai','points':'mata','Buy':'Beli','Wear':'Pakai','Take off':'Tanggalkan','Not enough points':'Mata tidak cukup','Bought!':'Berjaya dibeli!',
+'Log +5 (3 a day), defeat a boss +30, finish a month within budget +100.':'Rekod +5 (3 sehari), kalahkan bos +30, habis bulan dalam bajet +100.',
+'Cap':'Topi','Songkok':'Songkok','Wizard hat':'Topi ahli sihir','Crown':'Mahkota','Round glasses':'Cermin mata bulat','Sunglasses':'Cermin mata hitam','Scarf':'Skaf','Bow tie':'Tali leher kupu-kupu','Hero cape':'Jubah wira','Meadow':'Padang rumput','Starry night':'Malam berbintang'};
+const L=(z,e,m)=>S.meta.lang==='en'?e:S.meta.lang==='ms'?(m??MS[e]??e):z;
+const EN={'餐飲':'Food','交通':'Transport','購物':'Shopping','娛樂':'Fun','其他':'Other','固定支出':'Commitment'};
+const cn=c=>L(c,EN[c]);
 const $=s=>document.querySelector(s);
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -84,14 +104,67 @@ function stats(m){
 /* EXP 由現有紀錄推算，刪除或撤銷會自動扣回 */
 const exp=()=>S.expenses.length*10+S.bosses.reduce((s,b)=>s+Object.keys(b.paid).length*50,0);
 const level=()=>Math.floor(exp()/100)+1;
-const title=l=>l>=30?['👑','傳說理財王']:l>=20?['🐉','屠龍財務官']:l>=10?['🧙','預算大法師']:l>=5?['⚔️','省錢騎士']:['🐣','見習勇者'];
+const title=l=>l>=30?['👑',L('傳說理財王','Money Legend')]:l>=20?['🐉',L('屠龍財務官','Dragon Treasurer')]:l>=10?['🧙',L('預算大法師','Budget Archmage')]:l>=5?['⚔️',L('省錢騎士','Saving Knight')]:['🐣',L('見習勇者','Rookie Hero')];
+
+/* ---------- 分數、小雞、商店 ---------- */
+const ITEMS=[ // id, 欄位, 價格, 中文, English, SVG
+['glass','glasses',50,'圓框眼鏡','Round glasses','<g fill="none" stroke="#333" stroke-width="3"><circle cx="85" cy="76" r="11"/><circle cx="115" cy="76" r="11"/><path d="M96 76h8"/></g>'],
+['scarf','body',60,'圍巾','Scarf','<path d="M68 108q32 18 64 0v13q-32 18-64 0zM112 122l8 32h-15l-5-30z" fill="#e0455a"/>'],
+['cap','hat',80,'鴨舌帽','Cap','<path d="M68 57q2-32 32-32t32 32z" fill="#4c7df0"/><path d="M112 51h40v8h-36z" fill="#2d3170"/>'],
+['bow','body',90,'蝴蝶領結','Bow tie','<path d="M100 119l-22-11v22zM100 119l22-11v22z" fill="#8b5cf6"/><circle cx="100" cy="119" r="6" fill="#5b32b4"/>'],
+['meadow','bg',100,'草原背景','Meadow','<rect width="200" height="200" fill="#bfe6ff"/><path d="M0 155q55-25 105 0t95-5v50H0z" fill="#72c66b"/>'],
+['shade','glasses',120,'太陽眼鏡','Sunglasses','<path d="M70 69h28v10q-14 12-28 0zM102 69h28v10q-14 12-28 0zM96 70h8v4h-8z" fill="#111"/>'],
+['songkok','hat',150,'宋谷帽','Songkok','<path d="M68 55l4-27q28-10 56 0l4 27q-32-9-64 0z" fill="#222"/>'],
+['wizard','hat',200,'法師帽','Wizard hat','<path d="M64 56L104 2l32 54q-36-12-72 0z" fill="#5b32b4"/><circle cx="102" cy="31" r="5" fill="#ffd84d"/>'],
+['night','bg',200,'星空背景','Starry night','<rect width="200" height="200" fill="#23264a"/><g fill="#ffd84d"><circle cx="30" cy="35" r="4"/><circle cx="170" cy="55" r="3"/><circle cx="45" cy="105" r="2"/><circle cx="160" cy="20" r="6"/></g>'],
+['cape','body',250,'勇者披風','Hero cape','<path d="M72 108L38 178q20 8 34-6l4-60zM128 108l34 70q-20 8-34-6l-4-60z" fill="#d62f45"/><path d="M72 108q28 16 56 0v9q-28 16-56 0z" fill="#f2b632"/>'],
+['crown','hat',500,'王冠','Crown','<path d="M70 53l-4-35 20 17 14-25 14 25 20-17-4 35q-30-8-60 0z" fill="#ffc928" stroke="#23264a" stroke-width="3"/>']];
+const item=id=>ITEMS.find(i=>i[0]===id);
+const owned=()=>S.meta.owned||[];
+/* 分數由紀錄推算：刪除、撤銷會自動扣回 */
+function points(){
+  const days={}, months=new Set();
+  S.expenses.forEach(e=>{const d=e.at||e.date;days[d]=(days[d]||0)+1;months.add(e.date.slice(0,7))});
+  let p=Object.values(days).reduce((a,n)=>a+Math.min(n,3)*5,0);
+  p+=S.bosses.reduce((a,b)=>a+Object.keys(b.paid).length*30,0);
+  months.forEach(m=>{const t=stats(m);if(m<nowM()&&t.budget>0&&t.left>=0)p+=100});
+  return p-owned().reduce((a,id)=>a+(item(id)?.[2]||0),0);
+}
+function chick(worn=S.meta.worn||{},size=150){
+  const l=level(), g=l>=30?4:l>=20?3:l>=10?2:l>=5?1:0;
+  const col=['#ffe45c','#ffd93b','#f7b23b','#f4efe2','#ffc21a'][g], rx=[36,40,44,50,50][g];
+  const w=slot=>item(worn[slot])?.[5]||'';
+  return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="chick" style="border-radius:14px;background:#dfe4ff">${w('bg')}
+  ${g>1?`<path d="M${100+rx-8} 135q45-${g*14} 30-${g*24}q35 45-18 65z" fill="${g===4?'#ff8a00':g===3?'#2f7d6d':col}"/>`:''}
+  <path d="M84 170v20h-12M116 170v20h12" stroke="#f28c18" stroke-width="6" fill="none"/>
+  <ellipse cx="100" cy="136" rx="${rx}" ry="40" fill="${col}"/>
+  <path d="M${100-rx+4} 122q-18 30 18 34M${96+rx} 122q18 30-18 34" stroke="#0003" stroke-width="5" fill="none"/>
+  ${g===0?'<path d="M55 150l15 12 15-12 15 12 15-12 15 12 15-12q0 45-45 45t-45-45z" fill="#fff" stroke="#999" stroke-width="2"/>':''}
+  ${w('body')}
+  <circle cx="100" cy="80" r="38" fill="${col}"/>
+  ${g>1?`<path d="M82 47q-4-${g*7} 12-14q6-${g*7} 16 2q18-4 10 14z" fill="#e0455a"/>`:'<path d="M100 43q-5-18 10-20" stroke="#e8a90c" stroke-width="5" fill="none"/>'}
+  <g fill="#222"><circle cx="85" cy="76" r="5"/><circle cx="115" cy="76" r="5"/></g>
+  <path d="M90 89h20l-10 13z" fill="#f28c18"/>
+  ${g>2?'<path d="M95 100q-6 16 5 17t5-17z" fill="#e0455a"/>':''}
+  ${w('glasses')}${w('hat')}
+  ${g===4?'<g fill="#fff" stroke="#e8a90c"><path d="M30 60l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM170 90l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/></g>':''}</svg>`;
+}
+function shop(){
+  const worn=S.meta.worn||{}, p=points();
+  return `<button class="btn alt mb-3" data-a="tab" data-v="home">◀ ${L('上一步','Back')}</button>
+  <section class="card text-center">${chick()}<div class="text-2xl font-black mt-2">⭐ ${p} ${L('分','points')}</div>
+  <p class="text-sm">${L('記帳 +5（每天最多 3 筆）、擊敗 Boss +30、整月沒超支 +100。','Log +5 (3 a day), defeat a boss +30, finish a month within budget +100.')}</p></section>
+  <div class="grid grid-cols-2 gap-3">${ITEMS.map(([id,slot,price,z,e])=>{const has=owned().includes(id),on=worn[slot]===id;
+    return `<div class="card text-center !mb-0">${chick({[slot]:id},100).replace('<svg','<svg class="mx-auto"')}<b class="block my-1">${L(z,e)}</b>
+    <button class="btn w-full ${has?'alt':''}" data-a="${has?'wear':'buy'}" data-v="${id}">${has?(on?L('脫下','Take off'):L('穿上','Wear')):`${L('兌換','Buy')} ⭐${price}`}</button></div>`}).join('')}</div>`;
+}
 
 /* ---------- 介面 ---------- */
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t.timer);t.timer=setTimeout(()=>t.classList.add('hidden'),2800)}
 function ask(msg,value){
   return new Promise(ok=>{
     const d=$('#dlg');
-    d.innerHTML=`<form method="dialog"><p class="font-bold mb-3">${esc(msg)}</p>${value!==undefined?`<input id="ans" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${value}">`:''}<div class="flex gap-2 justify-end"><button class="btn alt" value="no" formnovalidate>取消</button><button class="btn" value="yes">確定</button></div></form>`;
+    d.innerHTML=`<form method="dialog"><p class="font-bold mb-3">${esc(msg)}</p>${value!==undefined?`<input id="ans" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${value}">`:''}<div class="flex gap-2 justify-end"><button class="btn alt" value="no" formnovalidate>${L('取消','Cancel')}</button><button class="btn" value="yes">${L('確定','OK')}</button></div></form>`;
     d.returnValue='';
     d.onclose=()=>ok(d.returnValue==='yes'?(value!==undefined?$('#ans').value:true):null);
     d.showModal();
@@ -100,94 +173,96 @@ function ask(msg,value){
 const bar=(p,color)=>`<div class="bar"><i style="width:${p}%;background-color:${color}"></i></div>`;
 
 function home(){
-  const s=stats(vm), l=level(), [face,name]=title(l), x=exp()%100;
-  const warn=!s.budget?'請到「設定」輸入本月預算。':s.fixed>=s.budget?'⚠️ 固定支出已用盡預算！':s.left<0?`⚠️ HP 歸零！已超支 ${rm(-s.left)}`:s.left===0?'⚠️ HP 歸零！本月額度已用完。':'';
+  const s=stats(vm), l=level(), name=title(l)[1], x=exp()%100;
+  const warn=!s.budget?L('請到「設定」輸入本月預算。','Set your monthly budget in Settings.'):s.fixed>=s.budget?L('⚠️ 固定支出已用盡預算！','⚠️ Commitments use up the whole budget!'):s.left<0?L('⚠️ HP 歸零！已超支 ','⚠️ HP is 0! Over budget by ')+rm(-s.left):s.left===0?L('⚠️ HP 歸零！本月額度已用完。','⚠️ HP is 0! Nothing left this month.'):'';
   const stale=(S.expenses.length||S.bosses.length)&&Date.now()-S.meta.lastBackup>14*864e5;
   return `<section class="card hero">
-    <div class="flex items-center gap-3 mb-3"><div class="text-5xl">${face}</div><div><div class="text-2xl font-black">Lv.${l}</div><div>${name}</div></div></div>
+    <div class="flex items-center gap-3 mb-3"><button data-a="tab" data-v="shop">${chick(undefined,104)}</button><div><div class="text-2xl font-black">Lv.${l}</div><div>${name}</div><div class="my-1">⭐ ${points()} ${L('分','points')}</div><button class="btn" data-a="tab" data-v="shop">🛒 ${L('商店','Shop')}</button></div></div>
     <div class="text-sm mb-1">EXP ${x} / 100</div>${bar(x,'#6ea0ff')}
-    <div class="text-sm mt-3 mb-1">預算 HP ${Math.round(s.hp)}%</div>${bar(s.hp,s.hp>30?'#48c78e':'#ff5c6c')}
+    <div class="text-sm mt-3 mb-1">${L('預算 HP','Budget HP')} ${Math.round(s.hp)}%</div>${bar(s.hp,s.hp>30?'#48c78e':'#ff5c6c')}
   </section>
   ${warn?`<p class="card font-bold text-red-600">${warn}</p>`:''}
-  <section class="card text-center"><div>剩餘可動用金額</div><div class="text-4xl font-black ${s.left<0?'text-red-600':''}">${rm(s.left)}</div></section>
-  <section class="card">${[['本月預算',s.budget],['固定支出總額',s.fixed],['日常消費總額',s.spent]].map(([k,v])=>`<div class="flex justify-between py-1"><span>${k}</span><b>${rm(v)}</b></div>`).join('')}</section>
-  ${stale?'<button class="btn w-full" data-a="tab" data-v="set">💾 超過 14 天未備份，前往備份</button>':''}`;
+  <section class="card text-center"><div>${L('剩餘可動用金額','Left to spend')}</div><div class="text-4xl font-black ${s.left<0?'text-red-600':''}">${rm(s.left)}</div></section>
+  <section class="card">${[[L('本月預算','Monthly budget'),s.budget],[L('固定支出總額','Commitments'),s.fixed],[L('日常消費總額','Daily spending'),s.spent]].map(([k,v])=>`<div class="flex justify-between py-1"><span>${k}</span><b>${rm(v)}</b></div>`).join('')}</section>
+  ${stale?`<button class="btn w-full" data-a="tab" data-v="set">${L('💾 超過 14 天未備份，前往備份','💾 No backup for 14+ days. Back up now')}</button>`:''}`;
 }
 
 function addPage(){
   const e=edit&&edit.type==='expense'?S.expenses.find(x=>x.id===edit.id):null;
   return `<form id="fExp" class="card">
-    <h2 class="font-black mb-2">${e?'修改消費':'新增消費（+10 EXP）'}</h2>
-    <label>金額（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${e?e.c/100:''}"></label>
-    <label>分類<select name="cat">${CATS.map((c,i)=>`<option value="${c}" ${e&&e.cat===c?'selected':''}>${ICON[i]} ${c}</option>`).join('')}</select></label>
-    <label>日期<input name="date" type="date" required value="${e?e.date:today()}"></label>
-    <label>備註<input name="note" maxlength="100" value="${e?esc(e.note):''}"></label>
+    <h2 class="font-black mb-2">${e?L('修改消費','Edit expense'):L('新增消費（+10 EXP）','New expense (+10 EXP)')}</h2>
+    <label>${L('金額（RM）','Amount (RM)')}<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${e?e.c/100:''}"></label>
+    <label>${L('分類','Category')}<select name="cat">${CATS.map((c,i)=>`<option value="${c}" ${e&&e.cat===c?'selected':''}>${ICON[i]} ${cn(c)}</option>`).join('')}</select></label>
+    <label>${L('日期','Date')}<input name="date" type="date" required value="${e?e.date:today()}"></label>
+    <label>${L('備註','Note')}<input name="note" maxlength="100" value="${e?esc(e.note):''}"></label>
     <div class="grid grid-cols-2 gap-2 mb-3">
-      <label class="btn alt">📷 拍照<input type="file" accept="image/*" capture="environment" class="sr-only" data-photo></label>
-      <label class="btn alt">🖼️ 相簿<input type="file" accept="image/*" class="sr-only" data-photo></label>
+      <label class="btn alt">${L('📷 拍照','📷 Camera')}<input type="file" accept="image/*" capture="environment" class="sr-only" data-photo></label>
+      <label class="btn alt">${L('🖼️ 相簿','🖼️ Gallery')}<input type="file" accept="image/*" class="sr-only" data-photo></label>
     </div>
     <div id="preview">${preview()}</div>
-    <button class="btn w-full" id="save">儲存消費</button>
-    ${e?'<button type="button" class="btn alt w-full mt-2" data-a="cancel">取消修改</button>':''}
+    <button class="btn w-full" id="save">${L('儲存消費','Save expense')}</button>
+    ${e?`<button type="button" class="btn alt w-full mt-2" data-a="cancel">${L('取消修改','Cancel edit')}</button>`:''}
   </form>`;
 }
-const preview=()=>photo?`<div class="flex items-center gap-3 mb-3"><img src="${photo}" alt="單據預覽" class="w-20 h-20 object-cover rounded"><button type="button" class="underline" data-a="nophoto">移除照片</button></div>`:'';
+const preview=()=>photo?`<div class="flex items-center gap-3 mb-3"><img src="${photo}" alt="receipt" class="w-20 h-20 object-cover rounded"><button type="button" class="underline" data-a="nophoto">${L('移除照片','Remove photo')}</button></div>`:'';
 
 function due(b){
   const [y,m]=vm.split('-').map(Number), day=Math.min(b.day,new Date(y,m,0).getDate());
-  if(vm<nowM())return '已逾期';
-  if(vm>nowM())return `${day} 日到期`;
+  if(vm<nowM())return L('已逾期','Overdue');
+  if(vm>nowM())return L(`${day} 日到期`,`Due on day ${day}`,`Bayar pada ${day} hb`);
   const n=day-new Date().getDate();
-  return n<0?`已逾期 ${-n} 天`:n===0?'今天到期':`${n} 天後到期`;
+  return n<0?L(`已逾期 ${-n} 天`,`${-n} days overdue`,`Tertunggak ${-n} hari`):n===0?L('今天到期','Due today'):L(`${n} 天後到期`,`Due in ${n} days`,`Perlu dibayar dalam ${n} hari`);
 }
 function bossPage(){
   const list=bossesOf(vm), b=edit&&edit.type==='boss'?S.bosses.find(x=>x.id===edit.id):null;
   return (list.map(x=>{const p=x.paid[vm];return `<section class="card ${p?'!bg-gray-200 text-gray-500':''}">
     <div class="flex justify-between gap-2"><b class="break-all">${p?'💀':'👹'} ${esc(x.name)}</b><b class="whitespace-nowrap">${rm(p?p.c:x.c)}</b></div>
-    <div class="text-sm my-1">每月 ${x.day} 日，${p?'<b>已擊敗</b>（'+p.date+' 繳費）':due(x)}</div>
-    <div class="flex gap-2 mt-2">${p?`<button class="btn alt" data-a="undo" data-v="${x.id}">撤銷擊敗</button>`:vm<=nowM()?`<button class="btn" data-a="pay" data-v="${x.id}">⚔️ 擊敗（已繳費）</button>`:''}
-      <button class="underline" data-a="editBoss" data-v="${x.id}">編輯</button><button class="underline text-red-600" data-a="delBoss" data-v="${x.id}">移除</button></div>
-  </section>`}).join('')||'<p class="card">這個月還沒有帳單 Boss，在下方新增第一隻。</p>')+
-  `<form id="fBoss" class="card"><h2 class="font-black mb-2">${b?'修改固定支出':'召喚新 Boss'}</h2>
-    <label>名稱<input name="name" maxlength="40" required value="${b?esc(b.name):''}"></label>
-    <label>每月金額（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${b?b.c/100:''}"></label>
-    <label>每月繳費日（1–31）<input name="day" type="number" min="1" max="31" required value="${b?b.day:''}"></label>
-    <button class="btn w-full">儲存固定支出</button>
-    ${b?'<button type="button" class="btn alt w-full mt-2" data-a="cancel">取消修改</button>':''}
+    <div class="text-sm my-1">${L(`每月 ${x.day} 日，`,`Day ${x.day} monthly, `,`Setiap ${x.day} hb, `)}${p?L('<b>已擊敗</b>（'+p.date+' 繳費）','<b>Defeated</b> (paid '+p.date+')','<b>Dikalahkan</b> (dibayar '+p.date+')'):due(x)}</div>
+    <div class="flex gap-2 mt-2">${p?`<button class="btn alt" data-a="undo" data-v="${x.id}">${L('撤銷擊敗','Undo')}</button>`:vm<=nowM()?`<button class="btn" data-a="pay" data-v="${x.id}">${L('⚔️ 擊敗（已繳費）','⚔️ Defeat (paid)')}</button>`:''}
+      <button class="underline" data-a="editBoss" data-v="${x.id}">${L('編輯','Edit')}</button><button class="underline text-red-600" data-a="delBoss" data-v="${x.id}">${L('移除','Remove')}</button></div>
+  </section>`}).join('')||`<p class="card">${L('這個月還沒有帳單 Boss，在下方新增第一隻。','No bill bosses this month. Add your first one below.')}</p>`)+
+  `<form id="fBoss" class="card"><h2 class="font-black mb-2">${b?L('修改固定支出','Edit commitment'):L('召喚新 Boss','Summon a new boss')}</h2>
+    <label>${L('名稱','Name')}<input name="name" maxlength="40" required value="${b?esc(b.name):''}"></label>
+    <label>${L('每月金額（RM）','Monthly amount (RM)')}<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${b?b.c/100:''}"></label>
+    <label>${L('每月繳費日（1–31）','Payment day (1–31)')}<input name="day" type="number" min="1" max="31" required value="${b?b.day:''}"></label>
+    <button class="btn w-full">${L('儲存固定支出','Save commitment')}</button>
+    ${b?`<button type="button" class="btn alt w-full mt-2" data-a="cancel">${L('取消修改','Cancel edit')}</button>`:''}
   </form>
-  <p class="text-sm mb-2">換月後 Boss 會自動復活。</p>
-  <button class="btn alt w-full" data-a="reset">重置本頁月份的所有 Boss</button>`;
+  <p class="text-sm mb-2">${L('換月後 Boss 會自動復活。','Bosses revive automatically each new month.')}</p>
+  <button class="btn alt w-full" data-a="reset">${L('重置本頁月份的所有 Boss','Reset all bosses for this month')}</button>`;
 }
 
 function logPage(){
   const rows=S.expenses.filter(e=>e.date.startsWith(vm)).map(e=>({...e,fixed:false}));
   S.bosses.forEach(b=>{const p=b.paid[vm];if(p)rows.push({id:b.id,c:p.c,date:p.date,cat:'固定支出',note:b.name,fixed:true})});
   rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
-  return `<section class="card"><h2 class="font-black mb-2">本月分類消費</h2><canvas id="pie"></canvas></section>
-  <p class="text-sm mb-2">固定支出列出本月帳單的繳費紀錄，日期為實際繳費日。</p>
+  return `<section class="card"><h2 class="font-black mb-2">${L('本月分類消費','Spending by category')}</h2><canvas id="pie"></canvas></section>
+  <p class="text-sm mb-2">${L('固定支出列出本月帳單的繳費紀錄，日期為實際繳費日。','Commitments show this month’s bills, dated when you paid.')}</p>
   ${rows.map(r=>`<div class="card flex justify-between gap-2">
-    <div class="min-w-0"><b>${r.fixed?'👹':ICON[CATS.indexOf(r.cat)]} ${r.cat}</b><div class="text-sm break-words">${r.date} ${esc(r.note)}</div></div>
+    <div class="min-w-0"><b>${r.fixed?'👹':ICON[CATS.indexOf(r.cat)]} ${cn(r.cat)}</b><div class="text-sm break-words">${r.date} ${esc(r.note)}</div></div>
     <div class="text-right shrink-0"><b>${rm(r.c)}</b><div class="flex gap-3 justify-end text-sm mt-1">
-    ${r.fixed?`<button class="underline" data-a="undo" data-v="${r.id}">撤銷</button>`:`${r.photo?`<button data-a="view" data-v="${r.id}" aria-label="查看單據">🧾</button>`:''}<button class="underline" data-a="editExp" data-v="${r.id}">編輯</button><button class="underline text-red-600" data-a="delExp" data-v="${r.id}">刪除</button>`}
-  </div></div></div>`).join('')||'<p class="card">本月沒有紀錄。到「記帳」新增第一筆。</p>'}`;
+    ${r.fixed?`<button class="underline" data-a="undo" data-v="${r.id}">${L('撤銷','Undo')}</button>`:`${r.photo?`<button data-a="view" data-v="${r.id}" aria-label="${L('查看單據','receipt')}">🧾</button>`:''}<button class="underline" data-a="editExp" data-v="${r.id}">${L('編輯','Edit')}</button><button class="underline text-red-600" data-a="delExp" data-v="${r.id}">${L('刪除','Delete')}</button>`}
+  </div></div></div>`).join('')||`<p class="card">${L('本月沒有紀錄。到「記帳」新增第一筆。','No records this month. Tap Add to start.')}</p>`}`;
 }
 function drawPie(){
   const data=CATS.map(c=>S.expenses.filter(e=>e.cat===c&&e.date.startsWith(vm)).reduce((s,e)=>s+e.c,0)/100);
-  if(!window.Chart||!data.some(Boolean)){$('#pie').outerHTML=`<p>${window.Chart?'本月還沒有日常消費。':'圖表載入失敗，請檢查網路。'}</p>`;return}
-  chart=new Chart($('#pie'),{type:'pie',data:{labels:CATS,datasets:[{data,backgroundColor:['#f2b632','#4c7df0','#e0455a','#8b5cf6','#48c78e']}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+'：'+rm(Math.round(c.raw*100))}}}}});
+  if(!window.Chart||!data.some(Boolean)){$('#pie').outerHTML=`<p>${window.Chart?L('本月還沒有日常消費。','No daily spending yet.'):L('圖表載入失敗，請檢查網路。','Chart failed to load. Check your internet.')}</p>`;return}
+  chart=new Chart($('#pie'),{type:'pie',data:{labels:CATS.map(cn),datasets:[{data,backgroundColor:['#f2b632','#4c7df0','#e0455a','#8b5cf6','#48c78e']}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+'：'+rm(Math.round(c.raw*100))}}}}});
 }
 
-const setPage=()=>`<form id="fBud" class="card"><label>${vm} 起的每月總預算（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0" required value="${budgetOf(vm)/100}"></label><button class="btn w-full">儲存預算</button></form>
-  <section class="card"><h2 class="font-black mb-2">資料備份</h2>
-  <p class="text-sm mb-3">上次匯出：${S.meta.lastBackup?new Date(S.meta.lastBackup).toLocaleDateString('zh-TW'):'從未'}。備份含單據照片，請妥善保存。</p>
-  <button class="btn w-full mb-2" data-a="export">匯出完整備份（JSON）</button>
-  <label class="btn alt block">匯入還原（JSON）<input type="file" id="imp" accept=".json,application/json" class="sr-only"></label></section>`;
+const setPage=()=>`<p class="text-sm mb-2 text-right">v1.2</p><label class="card block">語言 / Language<select id="lang"><option value="zh">中文</option><option value="en" ${S.meta.lang==='en'?'selected':''}>English</option><option value="ms" ${S.meta.lang==='ms'?'selected':''}>Bahasa Melayu</option></select></label>
+  <button class="btn w-full mb-4" data-a="tour" data-v="0">📖 ${L('新手教程','Tutorial')}</button><form id="fBud" class="card"><label>${L(`${vm} 起的每月總預算（RM）`,`Monthly budget from ${vm} (RM)`,`Bajet bulanan mulai ${vm} (RM)`)}<input name="amt" type="number" inputmode="decimal" step="0.01" min="0" required value="${budgetOf(vm)/100}"></label><button class="btn w-full">${L('儲存預算','Save budget')}</button></form>
+  <section class="card"><h2 class="font-black mb-2">${L('資料備份','Data backup')}</h2>
+  <p class="text-sm mb-3">${L('上次匯出：','Last export: ')}${S.meta.lastBackup?new Date(S.meta.lastBackup).toLocaleDateString(L('zh-TW','en-MY')):L('從未','never')}. ${L('備份含單據照片，請妥善保存。','Backups include receipt photos. Keep them safe.')}</p>
+  <button class="btn w-full mb-2" data-a="export">${L('匯出完整備份（JSON）','Export full backup (JSON)')}</button>
+  <label class="btn alt block">${L('匯入還原（JSON）','Import and restore (JSON)')}<input type="file" id="imp" accept=".json,application/json" class="sr-only"></label></section>`;
 
 function render(){
   chart?.destroy(); chart=null;
-  $('#mlabel').textContent=vm.replace('-',' 年 ')+' 月';
-  $('#app').innerHTML=({home,add:addPage,boss:bossPage,log:logPage,set:setPage})[tab]();
-  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}"><div class="text-xl">${i}</div>${n}</button>`).join('');
+  $('#mlabel').textContent=L(vm.replace('-',' 年 ')+' 月',new Date(vm+'-01T00:00').toLocaleDateString('en-MY',{month:'long',year:'numeric'}),new Date(vm+'-01T00:00').toLocaleDateString('ms-MY',{month:'long',year:'numeric'}));
+  document.documentElement.lang=L('zh-Hant','en');
+  $('#app').innerHTML=({home,shop,add:addPage,boss:bossPage,log:logPage,set:setPage})[tab]();
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}"><div class="text-xl">${i}</div>${L(...n)}</button>`).join('');
   if(tab==='log')drawPie();
 }
 function go(t){tab=t;edit=null;photo='';render();scrollTo(0,0)}
@@ -195,9 +270,9 @@ function go(t){tab=t;edit=null;photo='';render();scrollTo(0,0)}
 /* 儲存後重新讀取，升級時祝賀 */
 async function commit(job,msg){
   const before=level();
-  try{await job}catch(err){toast('儲存失敗，請檢查手機儲存空間');return false}
+  try{await job}catch(err){toast(L('儲存失敗，請檢查手機儲存空間','Save failed. Check your phone storage'));return false}
   await load(); render();
-  toast(level()>before?`🎉 升級！你現在是 Lv.${level()} ${title(level())[1]}`:msg);
+  toast(level()>before?L('🎉 升級！你現在是 Lv.','🎉 Level up! You are now Lv.')+level()+' '+title(level())[1]:msg);
   return true;
 }
 
@@ -224,14 +299,14 @@ function exportData(){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(blob); a.download=`hero-backup-${today()}.json`; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-  commit(put('meta',meta),'備份已匯出，請確認檔案已下載');
+  commit(put('meta',meta),L('備份已匯出，請確認檔案已下載','Backup exported. Check your downloads'));
 }
 function valid(d){
   const money=n=>Number.isInteger(n)&&n>=0, id=s=>/^[a-z0-9]+$/.test(s);
   const date=s=>/^\d{4}-\d{2}-\d{2}$/.test(s), mon=s=>/^\d{4}-\d{2}$/.test(s);
   return d?.app==='heroLedger'&&d.version===1&&Array.isArray(d.expenses)&&Array.isArray(d.bosses)
     &&d.meta?.id==='hero'&&Number.isFinite(d.meta.lastBackup)
-    &&Object.entries(d.meta.budgets).every(([k,v])=>mon(k)&&money(v))
+    &&(d.meta.owned||[]).every(item)&&Object.entries(d.meta.budgets).every(([k,v])=>mon(k)&&money(v))
     &&d.expenses.every(e=>id(e.id)&&money(e.c)&&date(e.date)&&CATS.includes(e.cat)&&typeof e.note==='string'
       &&(e.photo===''||/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(e.photo)))
     &&d.bosses.every(b=>id(b.id)&&typeof b.name==='string'&&money(b.c)&&Number.isInteger(b.day)&&b.day>=1&&b.day<=31
@@ -240,15 +315,35 @@ function valid(d){
 }
 async function importData(file){
   let d;
-  try{d=JSON.parse(await file.text());if(!valid(d))throw 0}catch{return toast('這不是有效的勇者帳本備份檔')}
-  if(!await ask(`匯入 ${d.expenses.length} 筆消費、${d.bosses.length} 個固定項目？這會覆蓋現有資料。`))return;
+  try{d=JSON.parse(await file.text());if(!valid(d))throw 0}catch{return toast(L('這不是有效的勇者帳本備份檔','Not a valid Hero Ledger backup'))}
+  if(!await ask(L(`匯入 ${d.expenses.length} 筆消費、${d.bosses.length} 個固定項目？這會覆蓋現有資料。`,`Import ${d.expenses.length} expenses and ${d.bosses.length} commitments? Current data will be replaced.`,`Import ${d.expenses.length} perbelanjaan dan ${d.bosses.length} komitmen? Data semasa akan diganti.`)))return;
   commit(tx(STORES,t=>{
     STORES.forEach(n=>t.objectStore(n).clear());
     d.expenses.forEach(e=>t.objectStore('expenses').put(e));
     d.bosses.forEach(b=>t.objectStore('bosses').put(b));
     t.objectStore('meta').put(d.meta);
-  }),'還原完成');
+  }),L('還原完成','Restore complete'));
 }
+
+/* ---------- 新手教程 ---------- */
+const STEPS=[
+ ['🏰','歡迎，勇者！','Welcome, hero!','花一分鐘認識你的帳本。','Take one minute to learn your ledger.'],
+ ['⚙️','1. 設定預算','1. Set a budget','到「設定」輸入本月總預算。','Enter your monthly budget in Settings.'],
+ ['👹','2. 召喚 Boss','2. Add bosses','在「月度Boss」加入房租、貸款等固定支出。繳費後按「擊敗」，+50 EXP。','Add rent, loans and other bills under Bosses. After paying, tap Defeat for +50 EXP.'],
+ ['✍️','3. 日常記帳','3. Record spending','在「記帳」輸入消費，可附上單據照片，每筆 +10 EXP。','Use Add for daily spending, with an optional receipt photo. +10 EXP each.'],
+ ['❤️','4. 守住 HP','4. Protect your HP','HP 是扣除固定支出和日常消費後剩下的額度。每 100 EXP 升一級。','HP is what remains after bills and spending. Level up every 100 EXP.'],
+ ['🐥','6. 打扮小雞','6. Dress your chick','記帳和繳費可賺分數，到商店買服裝。小雞會隨等級長大。','Earn points by logging and paying bills, then shop for outfits. Your chick grows as you level up.'],
+ ['💾','5. 記得備份','5. Back up','資料只存在這台裝置。請定期到「設定」匯出備份。','Data stays on this device only. Export a backup in Settings regularly.']];
+async function seen(){if(!S.meta.seen){S.meta={...S.meta,seen:1};await put('meta',S.meta)}}
+function tour(i){
+  const d=$('#dlg'), [icon,z,e,zt,et]=STEPS[i], last=i===STEPS.length-1;
+  d.innerHTML=`<div class="text-center"><div class="text-5xl">${icon}</div><h2 class="font-black text-xl my-2">${L(z,e)}</h2><p class="mb-4">${L(zt,et)}</p><p class="text-sm mb-3">${i+1} / ${STEPS.length}</p></div>
+  ${i===0?'<div class="flex gap-2 justify-center mb-3"><button class="btn alt" data-a="tourLang" data-v="zh">中文</button><button class="btn alt" data-a="tourLang" data-v="en">English</button><button class="btn alt" data-a="tourLang" data-v="ms">Melayu</button></div>':''}
+  <div class="flex justify-between gap-2"><button class="btn alt" data-a="endTour">${L('略過','Skip')}</button><div class="flex gap-2">${i?`<button class="btn alt" data-a="tour" data-v="${i-1}">${L('上一步','Back')}</button>`:''}<button class="btn" data-a="${last?'endTour':'tour'}" data-v="${i+1}">${last?L('開始','Start'):L('下一步','Next')}</button></div></div>`;
+  d.onclose=seen;
+  if(!d.open)d.showModal();
+}
+async function setLang(lang){S.meta={...S.meta,lang};await put('meta',S.meta);render()}
 
 /* ---------- 事件 ---------- */
 const actions={
@@ -258,40 +353,50 @@ const actions={
   nophoto:()=>{photo='';$('#preview').innerHTML=''},
   editExp:id=>{go('add');edit={type:'expense',id};photo=S.expenses.find(e=>e.id===id).photo;render()},
   editBoss:id=>{edit={type:'boss',id};render();$('#fBoss').scrollIntoView()},
-  view:async id=>{const d=$('#dlg');d.onclose=null;d.innerHTML=`<form method="dialog"><button class="btn w-full mb-3">關閉</button></form><img src="${S.expenses.find(e=>e.id===id).photo}" alt="單據" class="w-full">`;d.showModal()},
-  delExp:async id=>{if(await ask('刪除這筆消費？EXP 會扣回 10。'))commit(del('expenses',id),'已刪除')},
+  view:async id=>{const d=$('#dlg');d.onclose=null;d.innerHTML=`<form method="dialog"><button class="btn w-full mb-3">${L('關閉','Close')}</button></form><img src="${S.expenses.find(e=>e.id===id).photo}" alt="receipt" class="w-full">`;d.showModal()},
+  delExp:async id=>{if(await ask(L('刪除這筆消費？EXP 會扣回 10。','Delete this expense? You lose 10 EXP.')))commit(del('expenses',id),L('已刪除','Deleted'))},
   pay:async id=>{
     const b=S.bosses.find(x=>x.id===id), m=vm;
-    const v=await ask(`${b.name}：確認實際繳費金額（RM）`,b.c/100);
-    if(v&&cents(v)>0)commit(put('bosses',{...b,paid:{...b.paid,[m]:{c:cents(v),date:today()}}}),'⚔️ Boss 已擊敗！+50 EXP');
+    const v=await ask(b.name+L('：確認實際繳費金額（RM）',': confirm amount paid (RM)'),b.c/100);
+    if(v&&cents(v)>0)commit(put('bosses',{...b,paid:{...b.paid,[m]:{c:cents(v),date:today()}}}),L('⚔️ Boss 已擊敗！+50 EXP','⚔️ Boss defeated! +50 EXP'));
   },
   undo:async id=>{
-    if(!await ask('撤銷這次繳費？EXP 會扣回 50。'))return;
+    if(!await ask(L('撤銷這次繳費？EXP 會扣回 50。','Undo this payment? You lose 50 EXP.')))return;
     const b=S.bosses.find(x=>x.id===id), paid={...b.paid}; delete paid[vm];
-    commit(put('bosses',{...b,paid}),'已撤銷');
+    commit(put('bosses',{...b,paid}),L('已撤銷','Undone'));
   },
   delBoss:async id=>{
-    if(!await ask(`移除後 ${vm} 起不再出現（已繳費的月份保留）。確定？`))return;
+    if(!await ask(L(`移除後 ${vm} 起不再出現（已繳費的月份保留）。確定？`,`Remove from ${vm} onwards? Paid months are kept.`,`Buang mulai ${vm}? Bulan yang sudah dibayar dikekalkan.`)))return;
     const b=S.bosses.find(x=>x.id===id);
     const lastPaid=Object.keys(b.paid).sort().pop();
     const end=lastPaid&&lastPaid>=vm?shift(lastPaid,1):vm;
-    commit(put('bosses',{...b,end}),'已移除');
+    commit(put('bosses',{...b,end}),L('已移除','Removed'));
   },
   reset:async()=>{
-    if(!await ask(`重置 ${vm} 的所有 Boss？`))return;
-    if(!await ask('再次確認：本月繳費紀錄會清除，EXP 會扣回。'))return;
-    commit(tx(['bosses'],t=>S.bosses.forEach(b=>{const paid={...b.paid};delete paid[vm];t.objectStore('bosses').put({...b,paid})})),'本月 Boss 已重置');
+    if(!await ask(L(`重置 ${vm} 的所有 Boss？`,`Reset all bosses for ${vm}?`,`Set semula semua bos untuk ${vm}?`)))return;
+    if(!await ask(L('再次確認：本月繳費紀錄會清除，EXP 會扣回。','Confirm again: payments for this month are cleared and EXP removed.')))return;
+    commit(tx(['bosses'],t=>S.bosses.forEach(b=>{const paid={...b.paid};delete paid[vm];t.objectStore('bosses').put({...b,paid})})),L('本月 Boss 已重置','Bosses reset'));
   },
-  export:exportData
+  export:exportData,
+  buy:async id=>{
+    const [,slot,price,z,e]=item(id);
+    if(points()<price)return toast(L('分數不夠','Not enough points'));
+    if(await ask(`${L(z,e)} ⭐${price}?`))commit(put('meta',{...S.meta,owned:[...owned(),id],worn:{...S.meta.worn,[slot]:id}}),L('兌換成功！','Bought!'));
+  },
+  wear:id=>{const slot=item(id)[1],worn={...S.meta.worn};worn[slot]=worn[slot]===id?'':id;commit(put('meta',{...S.meta,worn}),'👍')},
+  tour:v=>tour(+v),
+  endTour:()=>$('#dlg').close(),
+  tourLang:async v=>{await setLang(v);tour(0)}
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&db)actions[el.dataset.a](el.dataset.v)});
 document.addEventListener('change',async e=>{
   const el=e.target, file=el.files?.[0];
+  if(el.id==='lang')return setLang(el.value);
   if(!file)return;
   if(el.id==='imp'){await importData(file);el.value='';return}
   if(el.hasAttribute('data-photo')){
     const btn=$('#save'); btn.disabled=true;
-    try{photo=await compress(file);$('#preview').innerHTML=preview()}catch{toast('無法讀取這張圖片，請改用 JPG 或 PNG')}
+    try{photo=await compress(file);$('#preview').innerHTML=preview()}catch{toast(L('無法讀取這張圖片，請改用 JPG 或 PNG','Cannot read this image. Use JPG or PNG'))}
     btn.disabled=false; el.value='';
   }
 });
@@ -303,20 +408,20 @@ document.addEventListener('submit',async e=>{
   const v=Object.fromEntries(new FormData(f)), c=cents(v.amt);
   if(f.id==='fBud'){
     f.dataset.busy=1;
-    return commit(put('meta',{...S.meta,budgets:{...S.meta.budgets,[vm]:c}}),'預算已儲存');
+    return commit(put('meta',{...S.meta,budgets:{...S.meta.budgets,[vm]:c}}),L('預算已儲存','Budget saved'));
   }
-  if(!(c>0))return toast('金額必須大於 0');
+  if(!(c>0))return toast(L('金額必須大於 0','Amount must be above 0'));
   f.dataset.busy=1;
   const old=edit&&S[f.id==='fExp'?'expenses':'bosses'].find(x=>x.id===edit.id);
   let job;
   if(f.id==='fExp'){
-    job=put('expenses',{id:old?old.id:uid(),c,cat:v.cat,date:v.date,note:v.note.trim(),photo});
+    job=put('expenses',{id:old?old.id:uid(),c,cat:v.cat,date:v.date,note:v.note.trim(),photo,at:old?old.at||old.date:today()});
   }else{
-    if(!v.name.trim()){delete f.dataset.busy;return toast('請輸入名稱')}
+    if(!v.name.trim()){delete f.dataset.busy;return toast(L('請輸入名稱','Enter a name'))}
     job=put('bosses',{id:old?old.id:uid(),name:v.name.trim(),c,day:+v.day,start:old?old.start:vm,end:old?old.end:'',paid:old?old.paid:{}});
   }
   const prev=[edit,photo]; edit=null; photo='';
-  const ok=await commit(job,f.id==='fExp'?(old?'已更新':'已記帳 +10 EXP'):'固定支出已儲存');
+  const ok=await commit(job,f.id==='fExp'?(old?L('已更新','Updated'):L('已記帳 +10 EXP','Saved +10 EXP')):L('固定支出已儲存','Commitment saved'));
   if(!ok){[edit,photo]=prev;delete f.dataset.busy}
 });
 
@@ -324,7 +429,8 @@ document.addEventListener('submit',async e=>{
   try{
     db=await openDB(); await load(); render();
     navigator.storage?.persist?.();
-  }catch(err){$('#app').textContent='無法開啟資料庫。請用 Safari 或 Chrome 開啟，並關閉無痕模式。'}
+    if(!S.meta.seen)tour(0);
+  }catch(err){$('#app').textContent='無法開啟資料庫，請用 Safari 或 Chrome（非無痕模式）。 / Cannot open the database. Use Safari or Chrome, not private mode.'}
 })();
 </script>
 </body>
