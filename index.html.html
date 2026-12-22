@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>勇者帳本 1.0</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+body{background:#eef0f8;color:#23264a;font-family:system-ui,"PingFang TC","Noto Sans TC",sans-serif}
+.card{background:#fff;border:2px solid #23264a;border-radius:14px;box-shadow:0 4px 0 #23264a;padding:14px;margin-bottom:16px}
+.hero{background:#2d3170;color:#fff}
+.bar{height:16px;background:#0003;border:2px solid #23264a;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background-image:repeating-linear-gradient(90deg,transparent 0 10px,#0004 10px 12px)}
+.btn{background:#f2b632;color:#23264a;border:2px solid #23264a;border-radius:10px;padding:9px 14px;font-weight:700;text-align:center}
+.alt{background:#fff}
+input,select{width:100%;border:2px solid #c5c8e0;border-radius:10px;padding:9px;background:#fff;color:#23264a;font-size:16px;margin:4px 0 10px}
+nav button{flex:1;padding:8px 0;font-size:11px}
+nav button.on{background:#f2b632;color:#23264a;font-weight:700}
+dialog{border:2px solid #23264a;border-radius:14px;width:min(92vw,420px);padding:16px;color:#23264a}
+dialog::backdrop{background:#0009}
+</style>
+</head>
+<body>
+<div class="max-w-md mx-auto px-4 pt-3 pb-28">
+  <header class="flex items-center justify-between mb-3">
+    <button class="btn alt" data-a="month" data-v="-1" aria-label="上個月">◀</button>
+    <b id="mlabel"></b>
+    <button class="btn alt" data-a="month" data-v="1" aria-label="下個月">▶</button>
+  </header>
+  <main id="app">載入中…</main>
+</div>
+<nav id="nav" class="fixed bottom-0 inset-x-0 flex max-w-md mx-auto text-white" style="background:#23264a;padding-bottom:env(safe-area-inset-bottom)"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" class="fixed top-4 inset-x-6 max-w-sm mx-auto btn hidden z-50"></div>
+
+<script>
+const CATS=['餐飲','交通','購物','娛樂','其他'], ICON=['🍜','🚗','🛍️','🎮','📦'];
+const TABS=[['home','🏰','勇者主頁'],['add','✍️','記帳'],['boss','👹','月度Boss'],['log','📊','紀錄與圖表'],['set','⚙️','設定']];
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+const nowM=()=>today().slice(0,7);
+const shift=(m,n)=>{const [y,mo]=m.split('-').map(Number),d=new Date(y,mo-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+const rm=c=>(c<0?'-':'')+'RM '+(Math.abs(c)/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cents=v=>Math.round(parseFloat(v)*100);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+let db, S={expenses:[],bosses:[],meta:{id:'hero',budgets:{},lastBackup:0}};
+let tab='home', vm=nowM(), edit=null, photo='', chart;
+
+/* ---------- IndexedDB ---------- */
+const STORES=['expenses','bosses','meta'];
+const openDB=()=>new Promise((ok,no)=>{
+  const r=indexedDB.open('heroLedger',1);
+  r.onupgradeneeded=()=>STORES.forEach(n=>r.result.createObjectStore(n,{keyPath:'id'}));
+  r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error);
+});
+const tx=(stores,fn)=>new Promise((ok,no)=>{
+  const t=db.transaction(stores,'readwrite');
+  t.oncomplete=ok; t.onabort=t.onerror=()=>no(t.error);
+  fn(t);
+});
+const all=n=>new Promise((ok,no)=>{const r=db.transaction(n).objectStore(n).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const put=(n,o)=>tx([n],t=>t.objectStore(n).put(o));
+const del=(n,id)=>tx([n],t=>t.objectStore(n).delete(id));
+async function load(){
+  S.expenses=await all('expenses'); S.bosses=await all('bosses');
+  S.meta=(await all('meta'))[0]||S.meta;
+}
+
+/* ---------- 計算 ---------- */
+const budgetOf=m=>{const k=Object.keys(S.meta.budgets).filter(k=>k<=m).sort().pop();return k?S.meta.budgets[k]:0};
+const bossesOf=m=>S.bosses.filter(b=>b.start<=m&&(!b.end||m<b.end)).sort((a,b)=>a.day-b.day);
+function stats(m){
+  const budget=budgetOf(m);
+  const fixed=bossesOf(m).reduce((s,b)=>s+(b.paid[m]?b.paid[m].c:b.c),0);
+  const spent=S.expenses.filter(e=>e.date.startsWith(m)).reduce((s,e)=>s+e.c,0);
+  const avail=budget-fixed, left=avail-spent;
+  return {budget,fixed,spent,left,hp:avail>0?Math.max(0,Math.min(100,left/avail*100)):0};
+}
+/* EXP 由現有紀錄推算，刪除或撤銷會自動扣回 */
+const exp=()=>S.expenses.length*10+S.bosses.reduce((s,b)=>s+Object.keys(b.paid).length*50,0);
+const level=()=>Math.floor(exp()/100)+1;
+const title=l=>l>=30?['👑','傳說理財王']:l>=20?['🐉','屠龍財務官']:l>=10?['🧙','預算大法師']:l>=5?['⚔️','省錢騎士']:['🐣','見習勇者'];
+
+/* ---------- 介面 ---------- */
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.remove('hidden');clearTimeout(t.timer);t.timer=setTimeout(()=>t.classList.add('hidden'),2800)}
+function ask(msg,value){
+  return new Promise(ok=>{
+    const d=$('#dlg');
+    d.innerHTML=`<form method="dialog"><p class="font-bold mb-3">${esc(msg)}</p>${value!==undefined?`<input id="ans" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${value}">`:''}<div class="flex gap-2 justify-end"><button class="btn alt" value="no" formnovalidate>取消</button><button class="btn" value="yes">確定</button></div></form>`;
+    d.returnValue='';
+    d.onclose=()=>ok(d.returnValue==='yes'?(value!==undefined?$('#ans').value:true):null);
+    d.showModal();
+  });
+}
+const bar=(p,color)=>`<div class="bar"><i style="width:${p}%;background-color:${color}"></i></div>`;
+
+function home(){
+  const s=stats(vm), l=level(), [face,name]=title(l), x=exp()%100;
+  const warn=!s.budget?'請到「設定」輸入本月預算。':s.fixed>=s.budget?'⚠️ 固定支出已用盡預算！':s.left<0?`⚠️ HP 歸零！已超支 ${rm(-s.left)}`:s.left===0?'⚠️ HP 歸零！本月額度已用完。':'';
+  const stale=(S.expenses.length||S.bosses.length)&&Date.now()-S.meta.lastBackup>14*864e5;
+  return `<section class="card hero">
+    <div class="flex items-center gap-3 mb-3"><div class="text-5xl">${face}</div><div><div class="text-2xl font-black">Lv.${l}</div><div>${name}</div></div></div>
+    <div class="text-sm mb-1">EXP ${x} / 100</div>${bar(x,'#6ea0ff')}
+    <div class="text-sm mt-3 mb-1">預算 HP ${Math.round(s.hp)}%</div>${bar(s.hp,s.hp>30?'#48c78e':'#ff5c6c')}
+  </section>
+  ${warn?`<p class="card font-bold text-red-600">${warn}</p>`:''}
+  <section class="card text-center"><div>剩餘可動用金額</div><div class="text-4xl font-black ${s.left<0?'text-red-600':''}">${rm(s.left)}</div></section>
+  <section class="card">${[['本月預算',s.budget],['固定支出總額',s.fixed],['日常消費總額',s.spent]].map(([k,v])=>`<div class="flex justify-between py-1"><span>${k}</span><b>${rm(v)}</b></div>`).join('')}</section>
+  ${stale?'<button class="btn w-full" data-a="tab" data-v="set">💾 超過 14 天未備份，前往備份</button>':''}`;
+}
+
+function addPage(){
+  const e=edit&&edit.type==='expense'?S.expenses.find(x=>x.id===edit.id):null;
+  return `<form id="fExp" class="card">
+    <h2 class="font-black mb-2">${e?'修改消費':'新增消費（+10 EXP）'}</h2>
+    <label>金額（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${e?e.c/100:''}"></label>
+    <label>分類<select name="cat">${CATS.map((c,i)=>`<option value="${c}" ${e&&e.cat===c?'selected':''}>${ICON[i]} ${c}</option>`).join('')}</select></label>
+    <label>日期<input name="date" type="date" required value="${e?e.date:today()}"></label>
+    <label>備註<input name="note" maxlength="100" value="${e?esc(e.note):''}"></label>
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <label class="btn alt">📷 拍照<input type="file" accept="image/*" capture="environment" class="sr-only" data-photo></label>
+      <label class="btn alt">🖼️ 相簿<input type="file" accept="image/*" class="sr-only" data-photo></label>
+    </div>
+    <div id="preview">${preview()}</div>
+    <button class="btn w-full" id="save">儲存消費</button>
+    ${e?'<button type="button" class="btn alt w-full mt-2" data-a="cancel">取消修改</button>':''}
+  </form>`;
+}
+const preview=()=>photo?`<div class="flex items-center gap-3 mb-3"><img src="${photo}" alt="單據預覽" class="w-20 h-20 object-cover rounded"><button type="button" class="underline" data-a="nophoto">移除照片</button></div>`:'';
+
+function due(b){
+  const [y,m]=vm.split('-').map(Number), day=Math.min(b.day,new Date(y,m,0).getDate());
+  if(vm<nowM())return '已逾期';
+  if(vm>nowM())return `${day} 日到期`;
+  const n=day-new Date().getDate();
+  return n<0?`已逾期 ${-n} 天`:n===0?'今天到期':`${n} 天後到期`;
+}
+function bossPage(){
+  const list=bossesOf(vm), b=edit&&edit.type==='boss'?S.bosses.find(x=>x.id===edit.id):null;
+  return (list.map(x=>{const p=x.paid[vm];return `<section class="card ${p?'!bg-gray-200 text-gray-500':''}">
+    <div class="flex justify-between gap-2"><b class="break-all">${p?'💀':'👹'} ${esc(x.name)}</b><b class="whitespace-nowrap">${rm(p?p.c:x.c)}</b></div>
+    <div class="text-sm my-1">每月 ${x.day} 日，${p?'<b>已擊敗</b>（'+p.date+' 繳費）':due(x)}</div>
+    <div class="flex gap-2 mt-2">${p?`<button class="btn alt" data-a="undo" data-v="${x.id}">撤銷擊敗</button>`:vm<=nowM()?`<button class="btn" data-a="pay" data-v="${x.id}">⚔️ 擊敗（已繳費）</button>`:''}
+      <button class="underline" data-a="editBoss" data-v="${x.id}">編輯</button><button class="underline text-red-600" data-a="delBoss" data-v="${x.id}">移除</button></div>
+  </section>`}).join('')||'<p class="card">這個月還沒有帳單 Boss，在下方新增第一隻。</p>')+
+  `<form id="fBoss" class="card"><h2 class="font-black mb-2">${b?'修改固定支出':'召喚新 Boss'}</h2>
+    <label>名稱<input name="name" maxlength="40" required value="${b?esc(b.name):''}"></label>
+    <label>每月金額（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0.01" required value="${b?b.c/100:''}"></label>
+    <label>每月繳費日（1–31）<input name="day" type="number" min="1" max="31" required value="${b?b.day:''}"></label>
+    <button class="btn w-full">儲存固定支出</button>
+    ${b?'<button type="button" class="btn alt w-full mt-2" data-a="cancel">取消修改</button>':''}
+  </form>
+  <p class="text-sm mb-2">換月後 Boss 會自動復活。</p>
+  <button class="btn alt w-full" data-a="reset">重置本頁月份的所有 Boss</button>`;
+}
+
+function logPage(){
+  const rows=S.expenses.filter(e=>e.date.startsWith(vm)).map(e=>({...e,fixed:false}));
+  S.bosses.forEach(b=>{const p=b.paid[vm];if(p)rows.push({id:b.id,c:p.c,date:p.date,cat:'固定支出',note:b.name,fixed:true})});
+  rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  return `<section class="card"><h2 class="font-black mb-2">本月分類消費</h2><canvas id="pie"></canvas></section>
+  <p class="text-sm mb-2">固定支出列出本月帳單的繳費紀錄，日期為實際繳費日。</p>
+  ${rows.map(r=>`<div class="card flex justify-between gap-2">
+    <div class="min-w-0"><b>${r.fixed?'👹':ICON[CATS.indexOf(r.cat)]} ${r.cat}</b><div class="text-sm break-words">${r.date} ${esc(r.note)}</div></div>
+    <div class="text-right shrink-0"><b>${rm(r.c)}</b><div class="flex gap-3 justify-end text-sm mt-1">
+    ${r.fixed?`<button class="underline" data-a="undo" data-v="${r.id}">撤銷</button>`:`${r.photo?`<button data-a="view" data-v="${r.id}" aria-label="查看單據">🧾</button>`:''}<button class="underline" data-a="editExp" data-v="${r.id}">編輯</button><button class="underline text-red-600" data-a="delExp" data-v="${r.id}">刪除</button>`}
+  </div></div></div>`).join('')||'<p class="card">本月沒有紀錄。到「記帳」新增第一筆。</p>'}`;
+}
+function drawPie(){
+  const data=CATS.map(c=>S.expenses.filter(e=>e.cat===c&&e.date.startsWith(vm)).reduce((s,e)=>s+e.c,0)/100);
+  if(!window.Chart||!data.some(Boolean)){$('#pie').outerHTML=`<p>${window.Chart?'本月還沒有日常消費。':'圖表載入失敗，請檢查網路。'}</p>`;return}
+  chart=new Chart($('#pie'),{type:'pie',data:{labels:CATS,datasets:[{data,backgroundColor:['#f2b632','#4c7df0','#e0455a','#8b5cf6','#48c78e']}]},options:{plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+'：'+rm(Math.round(c.raw*100))}}}}});
+}
+
+const setPage=()=>`<form id="fBud" class="card"><label>${vm} 起的每月總預算（RM）<input name="amt" type="number" inputmode="decimal" step="0.01" min="0" required value="${budgetOf(vm)/100}"></label><button class="btn w-full">儲存預算</button></form>
+  <section class="card"><h2 class="font-black mb-2">資料備份</h2>
+  <p class="text-sm mb-3">上次匯出：${S.meta.lastBackup?new Date(S.meta.lastBackup).toLocaleDateString('zh-TW'):'從未'}。備份含單據照片，請妥善保存。</p>
+  <button class="btn w-full mb-2" data-a="export">匯出完整備份（JSON）</button>
+  <label class="btn alt block">匯入還原（JSON）<input type="file" id="imp" accept=".json,application/json" class="sr-only"></label></section>`;
+
+function render(){
+  chart?.destroy(); chart=null;
+  $('#mlabel').textContent=vm.replace('-',' 年 ')+' 月';
+  $('#app').innerHTML=({home,add:addPage,boss:bossPage,log:logPage,set:setPage})[tab]();
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}"><div class="text-xl">${i}</div>${n}</button>`).join('');
+  if(tab==='log')drawPie();
+}
+function go(t){tab=t;edit=null;photo='';render();scrollTo(0,0)}
+
+/* 儲存後重新讀取，升級時祝賀 */
+async function commit(job,msg){
+  const before=level();
+  try{await job}catch(err){toast('儲存失敗，請檢查手機儲存空間');return false}
+  await load(); render();
+  toast(level()>before?`🎉 升級！你現在是 Lv.${level()} ${title(level())[1]}`:msg);
+  return true;
+}
+
+/* ---------- 圖片壓縮 ---------- */
+function compress(file){
+  return new Promise((ok,no)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,1000/img.width), c=document.createElement('canvas');
+      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+      const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+      g.drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg',0.7));
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);no()};
+    img.src=url;
+  });
+}
+
+/* ---------- 備份 ---------- */
+function exportData(){
+  const meta={...S.meta,lastBackup:Date.now()};
+  const blob=new Blob([JSON.stringify({app:'heroLedger',version:1,expenses:S.expenses,bosses:S.bosses,meta})],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=`hero-backup-${today()}.json`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  commit(put('meta',meta),'備份已匯出，請確認檔案已下載');
+}
+function valid(d){
+  const money=n=>Number.isInteger(n)&&n>=0, id=s=>/^[a-z0-9]+$/.test(s);
+  const date=s=>/^\d{4}-\d{2}-\d{2}$/.test(s), mon=s=>/^\d{4}-\d{2}$/.test(s);
+  return d?.app==='heroLedger'&&d.version===1&&Array.isArray(d.expenses)&&Array.isArray(d.bosses)
+    &&d.meta?.id==='hero'&&Number.isFinite(d.meta.lastBackup)
+    &&Object.entries(d.meta.budgets).every(([k,v])=>mon(k)&&money(v))
+    &&d.expenses.every(e=>id(e.id)&&money(e.c)&&date(e.date)&&CATS.includes(e.cat)&&typeof e.note==='string'
+      &&(e.photo===''||/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(e.photo)))
+    &&d.bosses.every(b=>id(b.id)&&typeof b.name==='string'&&money(b.c)&&Number.isInteger(b.day)&&b.day>=1&&b.day<=31
+      &&mon(b.start)&&(!b.end||mon(b.end))
+      &&Object.entries(b.paid).every(([k,p])=>mon(k)&&money(p.c)&&date(p.date)));
+}
+async function importData(file){
+  let d;
+  try{d=JSON.parse(await file.text());if(!valid(d))throw 0}catch{return toast('這不是有效的勇者帳本備份檔')}
+  if(!await ask(`匯入 ${d.expenses.length} 筆消費、${d.bosses.length} 個固定項目？這會覆蓋現有資料。`))return;
+  commit(tx(STORES,t=>{
+    STORES.forEach(n=>t.objectStore(n).clear());
+    d.expenses.forEach(e=>t.objectStore('expenses').put(e));
+    d.bosses.forEach(b=>t.objectStore('bosses').put(b));
+    t.objectStore('meta').put(d.meta);
+  }),'還原完成');
+}
+
+/* ---------- 事件 ---------- */
+const actions={
+  tab:v=>go(v),
+  month:v=>{vm=shift(vm,+v);edit=null;photo='';render()},
+  cancel:()=>go(tab),
+  nophoto:()=>{photo='';$('#preview').innerHTML=''},
+  editExp:id=>{go('add');edit={type:'expense',id};photo=S.expenses.find(e=>e.id===id).photo;render()},
+  editBoss:id=>{edit={type:'boss',id};render();$('#fBoss').scrollIntoView()},
+  view:async id=>{const d=$('#dlg');d.onclose=null;d.innerHTML=`<form method="dialog"><button class="btn w-full mb-3">關閉</button></form><img src="${S.expenses.find(e=>e.id===id).photo}" alt="單據" class="w-full">`;d.showModal()},
+  delExp:async id=>{if(await ask('刪除這筆消費？EXP 會扣回 10。'))commit(del('expenses',id),'已刪除')},
+  pay:async id=>{
+    const b=S.bosses.find(x=>x.id===id), m=vm;
+    const v=await ask(`${b.name}：確認實際繳費金額（RM）`,b.c/100);
+    if(v&&cents(v)>0)commit(put('bosses',{...b,paid:{...b.paid,[m]:{c:cents(v),date:today()}}}),'⚔️ Boss 已擊敗！+50 EXP');
+  },
+  undo:async id=>{
+    if(!await ask('撤銷這次繳費？EXP 會扣回 50。'))return;
+    const b=S.bosses.find(x=>x.id===id), paid={...b.paid}; delete paid[vm];
+    commit(put('bosses',{...b,paid}),'已撤銷');
+  },
+  delBoss:async id=>{
+    if(!await ask(`移除後 ${vm} 起不再出現（已繳費的月份保留）。確定？`))return;
+    const b=S.bosses.find(x=>x.id===id);
+    const lastPaid=Object.keys(b.paid).sort().pop();
+    const end=lastPaid&&lastPaid>=vm?shift(lastPaid,1):vm;
+    commit(put('bosses',{...b,end}),'已移除');
+  },
+  reset:async()=>{
+    if(!await ask(`重置 ${vm} 的所有 Boss？`))return;
+    if(!await ask('再次確認：本月繳費紀錄會清除，EXP 會扣回。'))return;
+    commit(tx(['bosses'],t=>S.bosses.forEach(b=>{const paid={...b.paid};delete paid[vm];t.objectStore('bosses').put({...b,paid})})),'本月 Boss 已重置');
+  },
+  export:exportData
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(el&&db)actions[el.dataset.a](el.dataset.v)});
+document.addEventListener('change',async e=>{
+  const el=e.target, file=el.files?.[0];
+  if(!file)return;
+  if(el.id==='imp'){await importData(file);el.value='';return}
+  if(el.hasAttribute('data-photo')){
+    const btn=$('#save'); btn.disabled=true;
+    try{photo=await compress(file);$('#preview').innerHTML=preview()}catch{toast('無法讀取這張圖片，請改用 JPG 或 PNG')}
+    btn.disabled=false; el.value='';
+  }
+});
+document.addEventListener('submit',async e=>{
+  const f=e.target;
+  if(!['fExp','fBoss','fBud'].includes(f.id))return;
+  e.preventDefault();
+  if(f.dataset.busy)return;
+  const v=Object.fromEntries(new FormData(f)), c=cents(v.amt);
+  if(f.id==='fBud'){
+    f.dataset.busy=1;
+    return commit(put('meta',{...S.meta,budgets:{...S.meta.budgets,[vm]:c}}),'預算已儲存');
+  }
+  if(!(c>0))return toast('金額必須大於 0');
+  f.dataset.busy=1;
+  const old=edit&&S[f.id==='fExp'?'expenses':'bosses'].find(x=>x.id===edit.id);
+  let job;
+  if(f.id==='fExp'){
+    job=put('expenses',{id:old?old.id:uid(),c,cat:v.cat,date:v.date,note:v.note.trim(),photo});
+  }else{
+    if(!v.name.trim()){delete f.dataset.busy;return toast('請輸入名稱')}
+    job=put('bosses',{id:old?old.id:uid(),name:v.name.trim(),c,day:+v.day,start:old?old.start:vm,end:old?old.end:'',paid:old?old.paid:{}});
+  }
+  const prev=[edit,photo]; edit=null; photo='';
+  const ok=await commit(job,f.id==='fExp'?(old?'已更新':'已記帳 +10 EXP'):'固定支出已儲存');
+  if(!ok){[edit,photo]=prev;delete f.dataset.busy}
+});
+
+(async()=>{
+  try{
+    db=await openDB(); await load(); render();
+    navigator.storage?.persist?.();
+  }catch(err){$('#app').textContent='無法開啟資料庫。請用 Safari 或 Chrome 開啟，並關閉無痕模式。'}
+})();
+</script>
+</body>
+</html>
